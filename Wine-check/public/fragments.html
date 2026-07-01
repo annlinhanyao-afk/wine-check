@@ -8,11 +8,49 @@
 * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
 body {
-  background: #0f0f0f;
+  background: #fff;
   font-family: 'PingFang SC', sans-serif;
   min-height: 100vh;
   overflow: hidden;
 }
+
+/* 状态栏 */
+#status-bar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 22px;
+  z-index: 999;
+  background: rgba(255,255,255,0.75);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+#status-bar .time { font-size: 15px; font-weight: 700; color: #111; }
+#status-bar .app-name {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  font-family: 'Songti SC', 'STSong', Georgia, serif;
+  font-weight: 700; font-size: 13px; color: #111;
+}
+#status-bar .status-icons { display: flex; align-items: center; gap: 5px; }
+#status-bar .signal-bars { display: flex; align-items: flex-end; gap: 2px; }
+#status-bar .signal-bars span { width: 3px; background: #111; border-radius: 1px; display: block; }
+#status-bar .signal-bars span:nth-child(1){height:4px;}
+#status-bar .signal-bars span:nth-child(2){height:6px;}
+#status-bar .signal-bars span:nth-child(3){height:8px;}
+#status-bar .signal-bars span:nth-child(4){height:10px;}
+#status-bar .g5 { font-size: 13px; font-weight: 700; color: #111; margin: 0 2px; }
+#status-bar .battery {
+  width: 22px; height: 11px; border: 1.4px solid #111; border-radius: 3px;
+  position: relative; display: flex; align-items: center; padding: 1.4px;
+}
+#status-bar .battery::after {
+  content: ''; position: absolute; right: -3px; top: 3px;
+  width: 2px; height: 5px; background: #111; border-radius: 0 2px 2px 0;
+}
+#status-bar .battery .fill { width: 65%; height: 100%; background: #111; border-radius: 1px; }
 
 /* 漂浮贴纸层 */
 #sticker-layer {
@@ -44,7 +82,8 @@ body {
   display: flex;
   flex-direction: column;
   z-index: 20;
-  background: #0f0f0f;
+  background: #fff;
+  padding-top: 44px;
 }
 
 .top-bar {
@@ -57,15 +96,15 @@ body {
 
 .top-bar .title {
   font-size: 16px;
-  color: #fff;
+  color: #111;
   font-weight: 600;
   letter-spacing: 0.5px;
 }
 
 .icon-btn {
-  background: rgba(255,255,255,0.1);
+  background: rgba(0,0,0,0.06);
   border: none;
-  color: #fff;
+  color: #333;
   width: 38px; height: 38px;
   border-radius: 50%;
   font-size: 17px;
@@ -73,7 +112,7 @@ body {
   display: flex; align-items: center; justify-content: center;
   transition: background 0.15s;
 }
-.icon-btn:hover { background: rgba(255,255,255,0.18); }
+.icon-btn:hover { background: rgba(0,0,0,0.1); }
 
 .canvas-area {
   flex: 1;
@@ -101,7 +140,7 @@ body {
 
 .hint-text {
   text-align: center;
-  color: rgba(255,255,255,0.45);
+  color: rgba(0,0,0,0.4);
   font-size: 13px;
   margin-bottom: 14px;
 }
@@ -123,8 +162,8 @@ body {
   transition: transform 0.15s, opacity 0.15s;
 }
 .action-btn:active { transform: scale(0.95); }
-.action-btn.primary { background: #fff; color: #0f0f0f; }
-.action-btn.secondary { background: rgba(255,255,255,0.12); color: #fff; }
+.action-btn.primary { background: #f0158a; color: #fff; }
+.action-btn.secondary { background: rgba(0,0,0,0.06); color: #333; }
 
 /* 上传状态 */
 #upload-state {
@@ -135,33 +174,72 @@ body {
   align-items: center;
   justify-content: center;
   z-index: 30;
-  background: #0f0f0f;
+  background: #fff;
 }
 
 .upload-circle {
-  width: 90px; height: 90px;
+  width: 96px; height: 96px;
   border-radius: 50%;
-  background: rgba(255,255,255,0.08);
+  background: #17d9f0;
   display: flex; align-items: center; justify-content: center;
-  font-size: 36px;
-  margin-bottom: 20px;
+  font-size: 38px;
+  margin-bottom: 24px;
   cursor: pointer;
   transition: background 0.2s, transform 0.2s;
-  border: 1.5px dashed rgba(255,255,255,0.2);
+  border: none;
+  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 8px #fff) drop-shadow(0 10px 20px rgba(0,0,0,0.18));
 }
-.upload-circle:hover { background: rgba(255,255,255,0.13); transform: scale(1.04); }
+.upload-circle:hover { background: #0fc6df; transform: scale(1.04); }
 
 .upload-title {
-  font-size: 18px;
-  color: #fff;
+  font-family: 'Songti SC', 'STSong', Georgia, serif;
+  font-size: 32px;
+  color: #111;
   font-weight: 700;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
+  display: flex;
+  position: relative;
+}
+.upload-title span { display: inline-block; }
+.upload-title span:nth-child(1){ transform: rotate(-6deg); }
+.upload-title span:nth-child(2){ transform: rotate(4deg); }
+.upload-title span:nth-child(3){ transform: rotate(-3deg); }
+.upload-title span:nth-child(4){ transform: rotate(6deg); }
+.title-deco {
+  position: absolute;
+  width: 28px; height: 28px;
+  left: 30px; top: -6px;
+  background: #21e07a;
+  border: 4px solid #fff;
+  border-radius: 6px;
+  transform: rotate(-10deg);
+  filter: drop-shadow(0 4px 10px rgba(0,0,0,0.15));
 }
 .upload-sub {
   font-size: 13px;
-  color: rgba(255,255,255,0.4);
+  color: rgba(0,0,0,0.4);
   text-align: center;
   line-height: 1.7;
+  margin-bottom: 28px;
+}
+
+/* 装饰贴纸 */
+.deco-row { display: flex; align-items: center; gap: 18px; }
+.deco-sticker {
+  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 6px #fff) drop-shadow(0 6px 12px rgba(0,0,0,0.15));
+}
+.deco-dot-pink { width: 20px; height: 20px; border-radius: 50%; background: #f0158a; }
+.deco-star-yellow {
+  width: 26px; height: 26px; background: #f9e51e; transform: rotate(12deg);
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%,
+    21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+.deco-dot-green { width: 24px; height: 24px; border-radius: 50%; background: #21e07a; }
+.deco-flower-pink {
+  width: 30px; height: 30px; background: #f0158a; transform: rotate(10deg);
+  clip-path: polygon(50% 0%, 61% 25%, 82% 6%, 75% 32%, 100% 38%, 76% 50%, 100% 62%,
+    75% 68%, 82% 94%, 61% 75%, 50% 100%, 39% 75%, 18% 94%, 25% 68%, 0% 62%,
+    24% 50%, 0% 38%, 25% 32%, 18% 6%, 39% 25%);
 }
 
 /* 贴纸板 */
@@ -175,21 +253,22 @@ body {
 .board-bg {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at 30% 40%, #1a1a2e 0%, #0f0f0f 70%);
+  background: radial-gradient(ellipse at 30% 40%, #f4f4f4 0%, #ffffff 70%);
 }
 
 .board-add-btn {
   position: fixed;
   bottom: 36px;
   right: 24px;
-  width: 52px; height: 52px;
+  width: 56px; height: 56px;
   border-radius: 50%;
-  background: #fff;
+  background: #f0158a;
+  color: #fff;
   border: none;
-  font-size: 24px;
+  font-size: 26px;
   cursor: pointer;
   z-index: 100;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 8px #fff) drop-shadow(0 8px 18px rgba(0,0,0,0.25));
   display: none;
   align-items: center;
   justify-content: center;
@@ -202,11 +281,31 @@ input[type="file"] { display: none; }
 </head>
 <body>
 
+<!-- 状态栏 -->
+<div id="status-bar">
+  <span class="time" id="clock">18:49</span>
+  <span class="app-name">生活碎片</span>
+  <div class="status-icons">
+    <div class="signal-bars"><span></span><span></span><span></span><span></span></div>
+    <span class="g5">5G</span>
+    <div class="battery"><div class="fill"></div></div>
+  </div>
+</div>
+
 <!-- 上传界面 -->
 <div id="upload-state">
   <div class="upload-circle" onclick="document.getElementById('imgInput').click()">📷</div>
-  <div class="upload-title">生活碎片</div>
+  <div class="upload-title">
+    <span>生</span><span>活</span><span>碎</span><span>片</span>
+    <div class="title-deco"></div>
+  </div>
   <div class="upload-sub">上传图片，手绘圈选<br>捕捉每一个瞬间</div>
+  <div class="deco-row">
+    <div class="deco-sticker deco-dot-pink"></div>
+    <div class="deco-sticker deco-star-yellow"></div>
+    <div class="deco-sticker deco-flower-pink"></div>
+    <div class="deco-sticker deco-dot-green"></div>
+  </div>
   <input type="file" id="imgInput" accept="image/*">
 </div>
 
@@ -508,6 +607,16 @@ function createSticker(dataUrl, w, h) {
 addMoreBtn.addEventListener('click', () => {
   imgInput.click();
 });
+
+// Status bar clock
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2, '0');
+  const m = String(now.getMinutes()).padStart(2, '0');
+  document.getElementById('clock').textContent = `${h}:${m}`;
+}
+updateClock();
+setInterval(updateClock, 15000);
 </script>
 </body>
 </html>
