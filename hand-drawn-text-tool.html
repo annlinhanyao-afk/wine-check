@@ -232,9 +232,22 @@ document.querySelectorAll('.color-dot').forEach(dot => {
 imgInput.addEventListener('change', e => {
   const file = e.target.files[0];
   if (!file) return;
+  if (/\.(heic|heif)$/i.test(file.name)) {
+    alert('该图片是 HEIC/HEIF 格式（iPhone 常见拍照格式），浏览器无法直接显示。\n请先在手机相册中将其另存为 JPG/PNG 后再上传。');
+    imgInput.value = '';
+    return;
+  }
   const reader = new FileReader();
+  reader.onerror = () => {
+    alert('图片读取失败，请重试或更换图片。');
+    imgInput.value = '';
+  };
   reader.onload = ev => {
     const image = new Image();
+    image.onerror = () => {
+      alert('图片格式无法识别，请更换为 JPG/PNG 格式的图片。');
+      imgInput.value = '';
+    };
     image.onload = () => {
       img = image;
       // Scale to fit screen nicely
@@ -246,6 +259,7 @@ imgInput.addEventListener('change', e => {
       document.getElementById('emptyState').style.display = 'none';
       canvas.style.display = 'block';
       redraw();
+      imgInput.value = '';
     };
     image.src = ev.target.result;
   };
