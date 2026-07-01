@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>手绘文字工具</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: linear-gradient(180deg, #faf8f5 0%, #f5f2ed 100%);
+  font-family: 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+.toolbar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  padding: 14px 20px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  z-index: 100;
+  box-shadow: 0 2px 16px rgba(0,0,0,0.06);
+}
+
+.toolbar input[type="file"] { display: none; }
+
+.brand {
+  font-size: 14px;
+  font-weight: 600;
+  color: #2b2b2b;
+  white-space: nowrap;
+  margin-right: 4px;
+  letter-spacing: 0.2px;
+}
+
+.btn {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 20px;
+  font-size: 13px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+.btn:hover { transform: translateY(-1px); opacity: 0.92; }
+.btn:active { transform: translateY(0); opacity: 0.85; }
+
+.btn-primary { background: #ff6b35; color: #fff; box-shadow: 0 3px 10px rgba(255,107,53,0.28); }
+.btn-secondary { background: #f0ede8; color: #333; }
+.btn-secondary:hover { background: #e8e3dc; }
+.btn-danger { background: #ffeaea; color: #e5555a; }
+.btn-danger:hover { background: #ffdcdc; }
+
+.text-input {
+  padding: 8px 14px;
+  border: 1.5px solid #e8e3dc;
+  border-radius: 20px;
+  font-size: 13px;
+  font-family: inherit;
+  width: 150px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.text-input:hover { border-color: #ddd6cb; }
+.text-input:focus { border-color: #ff6b35; box-shadow: 0 0 0 3px rgba(255,107,53,0.12); }
+
+.size-input {
+  width: 64px;
+  padding: 8px 8px;
+  border: 1.5px solid #e8e3dc;
+  border-radius: 20px;
+  font-size: 13px;
+  font-family: inherit;
+  text-align: center;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.size-input:hover { border-color: #ddd6cb; }
+.size-input:focus { border-color: #ff6b35; box-shadow: 0 0 0 3px rgba(255,107,53,0.12); }
+
+label.btn { cursor: pointer; }
+
+.divider {
+  width: 1px;
+  height: 22px;
+  background: #e8e3dc;
+  margin: 0 2px;
+}
+
+.hint {
+  font-size: 11.5px;
+  color: #b3aca2;
+  width: 100%;
+  padding-top: 2px;
+}
+
+.canvas-wrap {
+  margin-top: 88px;
+  display: flex;
+  justify-content: center;
+  padding: 24px;
+  position: relative;
+}
+
+canvas {
+  max-width: 100%;
+  cursor: crosshair;
+  border-radius: 10px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.14);
+  display: block;
+  background: #fff;
+  animation: fadeIn 0.35s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.empty-state {
+  margin-top: 160px;
+  text-align: center;
+  color: #c4beb4;
+  animation: fadeIn 0.4s ease;
+}
+.empty-state .icon {
+  font-size: 52px;
+  margin-bottom: 14px;
+  opacity: 0.85;
+}
+.empty-state p {
+  font-size: 14px;
+  line-height: 1.9;
+  color: #b3aca2;
+}
+
+.color-row {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  padding: 0 4px;
+}
+
+.color-dot {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1.5px #e5e0d8;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.color-dot:hover { transform: scale(1.12); }
+.color-dot.active { box-shadow: 0 0 0 2px #333; }
+
+@media (max-width: 560px) {
+  .toolbar { padding: 10px 12px; gap: 8px; }
+  .text-input { width: 120px; }
+  .brand { display: none; }
+  .divider { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <span class="brand">✍️ 手绘文字</span>
+  <div class="divider"></div>
+
+  <label class="btn btn-primary">
+    📷 上传图片
+    <input type="file" accept="image/*" id="imgInput">
+  </label>
+
+  <input type="text" class="text-input" id="textInput" placeholder="输入文字内容" value="超好吃的">
+  <input type="number" class="size-input" id="sizeInput" value="28" min="12" max="80">
+
+  <div class="color-row">
+    <div class="color-dot active" style="background:#ffffff" data-color="#ffffff" title="白色"></div>
+    <div class="color-dot" style="background:#ff6b35" data-color="#ff6b35" title="橙色"></div>
+    <div class="color-dot" style="background:#333333" data-color="#333333" title="深灰"></div>
+    <div class="color-dot" style="background:#ffcc00" data-color="#ffcc00" title="黄色"></div>
+    <div class="color-dot" style="background:#ff85a1" data-color="#ff85a1" title="粉色"></div>
+  </div>
+
+  <div class="divider"></div>
+
+  <button class="btn btn-secondary" id="undoBtn">↩ 撤销</button>
+  <button class="btn btn-danger" id="clearBtn">✕ 清空</button>
+  <button class="btn btn-primary" id="saveBtn">💾 保存</button>
+
+  <div class="hint">在图片上手绘路径 → 松开后文字自动沿路径排列 · 橙色圆点为锚点</div>
+</div>
+
+<div class="canvas-wrap" id="canvasWrap">
+  <div class="empty-state" id="emptyState">
+    <div class="icon">🖼️</div>
+    <p>点击「上传图片」开始<br>手绘路径，文字自动沿路径排列</p>
+  </div>
+  <canvas id="canvas" style="display:none"></canvas>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const imgInput = document.getElementById('imgInput');
+const textInput = document.getElementById('textInput');
+const sizeInput = document.getElementById('sizeInput');
+
+let img = null;
+let drawing = false;
+let currentPath = [];
+let allLayers = []; // {path, text, color, size}
+let selectedColor = '#ffffff';
+
+// Color dots
+document.querySelectorAll('.color-dot').forEach(dot => {
+  dot.addEventListener('click', () => {
+    document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+    dot.classList.add('active');
+    selectedColor = dot.dataset.color;
+  });
+});
+
+// Upload image
+imgInput.addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const image = new Image();
+    image.onload = () => {
+      img = image;
+      // Scale to fit screen nicely
+      const maxW = Math.min(window.innerWidth - 40, 600);
+      const scale = Math.min(maxW / image.width, 800 / image.height, 1);
+      canvas.width = image.width * scale;
+      canvas.height = image.height * scale;
+      canvas.dataset.scale = scale;
+      document.getElementById('emptyState').style.display = 'none';
+      canvas.style.display = 'block';
+      redraw();
+    };
+    image.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+// Drawing
+canvas.addEventListener('mousedown', startDraw);
+canvas.addEventListener('mousemove', moveDraw);
+canvas.addEventListener('mouseup', endDraw);
+canvas.addEventListener('touchstart', e => { e.preventDefault(); startDraw(e.touches[0]); }, {passive:false});
+canvas.addEventListener('touchmove', e => { e.preventDefault(); moveDraw(e.touches[0]); }, {passive:false});
+canvas.addEventListener('touchend', e => { e.preventDefault(); endDraw(); });
+
+function getPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - rect.left) * (canvas.width / rect.width),
+    y: (e.clientY - rect.top) * (canvas.height / rect.height)
+  };
+}
+
+function startDraw(e) {
+  if (!img) return;
+  drawing = true;
+  currentPath = [getPos(e)];
+}
+
+function moveDraw(e) {
+  if (!drawing) return;
+  const pos = getPos(e);
+  currentPath.push(pos);
+  redraw();
+  // Preview path
+  ctx.strokeStyle = selectedColor;
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([4,4]);
+  ctx.beginPath();
+  currentPath.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function endDraw() {
+  if (!drawing || currentPath.length < 2) { drawing = false; return; }
+  drawing = false;
+  const text = textInput.value || '文字';
+  const size = parseInt(sizeInput.value) || 24;
+  allLayers.push({
+    path: [...currentPath],
+    text,
+    color: selectedColor,
+    size
+  });
+  currentPath = [];
+  redraw();
+}
+
+function redraw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (img) {
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  }
+  allLayers.forEach(layer => drawLayer(layer));
+}
+
+function drawLayer(layer) {
+  const { path, text, color, size } = layer;
+  if (path.length < 2) return;
+
+  // Draw dots along path
+  const dotInterval = 40;
+  let distAcc = 0;
+  for (let i = 1; i < path.length; i++) {
+    const dx = path[i].x - path[i-1].x;
+    const dy = path[i].y - path[i-1].y;
+    distAcc += Math.sqrt(dx*dx + dy*dy);
+    if (distAcc >= dotInterval) {
+      ctx.beginPath();
+      ctx.arc(path[i].x, path[i].y, 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#ff8c00';
+      ctx.fill();
+      distAcc = 0;
+    }
+  }
+
+  // Scatter text chars along path
+  ctx.font = `${size}px 'PingFang SC', 'Hiragino Sans GB', sans-serif`;
+  ctx.fillStyle = color;
+  ctx.textBaseline = 'middle';
+
+  // Total path length
+  let totalLen = 0;
+  const segments = [];
+  for (let i = 1; i < path.length; i++) {
+    const dx = path[i].x - path[i-1].x;
+    const dy = path[i].y - path[i-1].y;
+    const len = Math.sqrt(dx*dx + dy*dy);
+    segments.push({ len, dx, dy, x: path[i-1].x, y: path[i-1].y });
+    totalLen += len;
+  }
+
+  const chars = text.split('');
+  const spacing = totalLen / (chars.length);
+
+  let dist = spacing * 0.3;
+  let segIdx = 0;
+  let segDist = 0;
+
+  chars.forEach(char => {
+    while (segIdx < segments.length) {
+      const remaining = segments[segIdx].len - segDist;
+      if (dist <= remaining) {
+        const t = (segDist + dist) / segments[segIdx].len;
+        const x = segments[segIdx].x + segments[segIdx].dx * t;
+        const y = segments[segIdx].y + segments[segIdx].dy * t;
+        const angle = Math.atan2(segments[segIdx].dy, segments[segIdx].dx);
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.fillText(char, 0, 0);
+        ctx.restore();
+
+        segDist += dist;
+        dist = spacing;
+        break;
+      } else {
+        dist -= remaining;
+        segIdx++;
+        segDist = 0;
+      }
+    }
+  });
+}
+
+// Undo
+document.getElementById('undoBtn').addEventListener('click', () => {
+  allLayers.pop();
+  redraw();
+});
+
+// Clear
+document.getElementById('clearBtn').addEventListener('click', () => {
+  allLayers = [];
+  redraw();
+});
+
+// Save
+document.getElementById('saveBtn').addEventListener('click', () => {
+  if (!img) return;
+  const link = document.createElement('a');
+  link.download = 'ins风格图片.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+});
+</script>
+</body>
+</html>
