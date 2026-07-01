@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>手绘文字工具</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+body {
+  background: #ececec;
+  font-family: 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100vh;
+  background: #fff;
+  box-shadow: 0 0 32px rgba(0,0,0,0.08);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header */
+.header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px;
+  box-shadow: 0 1px 8px rgba(0,0,0,0.06);
+  z-index: 10;
+}
+.back-btn {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: none;
+  border: none;
+  font-size: 15px;
+  color: #111;
+  cursor: pointer;
+  padding: 4px;
+}
+.back-btn .chevron { font-size: 20px; line-height: 1; }
+.back-btn:disabled { color: #ccc; cursor: default; }
+
+.brand {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 700;
+  font-size: 17px;
+  color: #111;
+  letter-spacing: 0.3px;
+}
+
+.export-btn {
+  background: #111;
+  color: #fff;
+  border: none;
+  border-radius: 20px;
+  padding: 9px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.export-btn:hover { opacity: 0.88; }
+.export-btn:active { transform: scale(0.96); }
+
+/* Stage */
+.stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.canvas-card {
+  position: relative;
+  width: 100%;
+}
+
+.empty-box {
+  border: 2px dashed #d6d6d6;
+  border-radius: 24px;
+  padding: 70px 24px;
+  text-align: center;
+  animation: fadeIn 0.35s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.crosshair {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  margin: 0 auto 20px;
+}
+.crosshair .v {
+  position: absolute; left: 50%; top: 50%;
+  width: 2px; height: 34px;
+  background: #ff8c00;
+  transform: translate(-50%, -50%);
+  border-radius: 2px;
+}
+.crosshair .h {
+  position: absolute; left: 50%; top: 50%;
+  width: 34px; height: 2px;
+  background: #ff2d78;
+  transform: translate(-50%, -50%);
+  border-radius: 2px;
+}
+
+.rainbow-text {
+  font-size: 17px;
+  font-weight: 700;
+  background: linear-gradient(90deg, #ff8c00, #ff2d78, #7ed957, #00b8d9, #ff8c00);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shine 5s linear infinite;
+}
+@keyframes shine { to { background-position: 200% center; } }
+
+canvas {
+  max-width: 100%;
+  cursor: crosshair;
+  border-radius: 20px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.14);
+  display: block;
+  margin: 0 auto;
+  background: #fff;
+  animation: fadeIn 0.35s ease;
+}
+
+.canvas-actions {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  display: flex;
+  gap: 8px;
+}
+.round-btn {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255,255,255,0.92);
+  box-shadow: 0 2px 10px rgba(0,0,0,0.18);
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease;
+}
+.round-btn:hover:not(:disabled) { transform: translateY(-1px); }
+.round-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* Bottom panel */
+.bottom-panel {
+  background: #fff;
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -4px 20px rgba(0,0,0,0.06);
+  padding: 14px 20px 28px;
+}
+
+.tabs {
+  display: flex;
+  gap: 34px;
+  padding-bottom: 12px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid #f0f0f0;
+}
+.tab {
+  background: none;
+  border: none;
+  font-family: inherit;
+  font-size: 15px;
+  color: #aaa;
+  cursor: pointer;
+  padding: 2px 0 10px;
+  position: relative;
+}
+.tab.active { color: #111; font-weight: 700; }
+.tab.active::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: -1px;
+  height: 3px;
+  background: #ff2d78;
+  border-radius: 2px;
+}
+
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+.upload-prompt { text-align: center; padding: 12px 0 6px; }
+.upload-hint { font-size: 13px; color: #999; margin-bottom: 16px; }
+
+.select-image-btn {
+  background: #111;
+  color: #fff;
+  border: none;
+  border-radius: 24px;
+  padding: 13px 36px;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+.select-image-btn:hover { opacity: 0.9; }
+
+.image-controls .replace-btn {
+  background: #f0ede8;
+  color: #333;
+  border: none;
+  border-radius: 20px;
+  padding: 10px 18px;
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+  margin-bottom: 18px;
+}
+
+.section { margin-bottom: 18px; }
+.section-label { font-size: 12.5px; color: #999; margin-bottom: 10px; }
+
+.shape-row, .font-row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.shape-btn {
+  width: 44px; height: 44px;
+  border-radius: 14px;
+  border: 1.5px solid #ececec;
+  background: #fafafa;
+  font-size: 17px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  color: #333;
+}
+.shape-btn.active { background: #111; border-color: #111; color: #fff; }
+
+.font-btn {
+  padding: 9px 16px;
+  border-radius: 20px;
+  border: 1.5px solid #ececec;
+  background: #fafafa;
+  font-size: 13px;
+  color: #333;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.font-btn.active { background: #111; border-color: #111; color: #fff; }
+
+.text-input-full {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1.5px solid #e8e3dc;
+  border-radius: 20px;
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  margin-bottom: 18px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.text-input-full:focus { border-color: #ff2d78; box-shadow: 0 0 0 3px rgba(255,45,120,0.1); }
+
+.slider-row { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.slider-row .slider-label { width: 58px; font-size: 13px; color: #333; flex-shrink: 0; }
+.slider-row input[type="range"] { flex: 1; accent-color: #ff2d78; }
+.slider-row .slider-val { width: 28px; text-align: right; font-size: 13px; color: #999; flex-shrink: 0; }
+
+.color-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.color-dot {
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1.5px #e5e0d8;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.color-dot:hover { transform: scale(1.12); }
+.color-dot.active { box-shadow: 0 0 0 2px #111; }
+
+.color-wheel {
+  position: relative;
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red);
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1.5px #e5e0d8;
+  cursor: pointer;
+  display: inline-block;
+}
+.color-wheel input[type="color"] {
+  position: absolute; inset: 0;
+  opacity: 0; cursor: pointer; width: 100%; height: 100%; border: none; padding: 0;
+}
+
+.clear-text-btn {
+  margin-top: 4px;
+  background: none;
+  border: 1.5px solid #ffd7d7;
+  color: #e5555a;
+  border-radius: 20px;
+  padding: 9px 16px;
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.clear-text-btn:hover { background: #fff5f5; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <button class="back-btn" id="backBtn"><span class="chevron">‹</span>Back</button>
+    <div class="brand">TextPath</div>
+    <button class="export-btn" id="saveBtn">⬆ Export</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="canvas-card" id="canvasCard">
+      <div class="empty-box" id="emptyState">
+        <div class="crosshair"><span class="v"></span><span class="h"></span></div>
+        <p class="rainbow-text">Upload image to start</p>
+      </div>
+      <canvas id="canvas" style="display:none"></canvas>
+      <div class="canvas-actions" id="canvasActions" style="display:none">
+        <button class="round-btn" id="undoBtn" title="撤销">↶</button>
+        <button class="round-btn" id="redoBtn" title="重做" disabled>↷</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-panel">
+    <div class="tabs">
+      <button class="tab active" data-tab="canvas">Canvas</button>
+      <button class="tab" data-tab="text">Text</button>
+    </div>
+
+    <div class="tab-content active" id="tab-canvas">
+      <div class="upload-prompt" id="uploadPrompt">
+        <p class="upload-hint">Please upload an image as background</p>
+        <label class="select-image-btn">
+          Select Local Image
+          <input type="file" accept="image/*" id="imgInput" hidden>
+        </label>
+      </div>
+      <div class="image-controls" id="imageControls" style="display:none">
+        <button class="replace-btn" id="replaceBtn">🔄 更换图片</button>
+        <div class="slider-row">
+          <span class="slider-label">亮度</span>
+          <input type="range" id="brightnessInput" min="50" max="150" value="100">
+          <span class="slider-val" id="brightnessVal">100</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-text">
+      <div class="section">
+        <div class="section-label">Path Shape</div>
+        <div class="shape-row">
+          <button class="shape-btn active" data-shape="free" title="手绘路径">✎</button>
+          <button class="shape-btn" data-shape="circle" title="圆形">●</button>
+          <button class="shape-btn" data-shape="square" title="方形">■</button>
+          <button class="shape-btn" data-shape="star" title="星形">★</button>
+        </div>
+      </div>
+
+      <input type="text" class="text-input-full" id="textInput" placeholder="输入文字内容" value="超好吃的">
+
+      <div class="section">
+        <div class="section-label">Font</div>
+        <div class="font-row">
+          <button class="font-btn active" data-font="default">系统默认</button>
+          <button class="font-btn" data-font="hand">手写体</button>
+          <button class="font-btn" data-font="bold">圆体加粗</button>
+        </div>
+      </div>
+
+      <div class="slider-row">
+        <span class="slider-label">Size</span>
+        <input type="range" id="sizeInput" min="12" max="80" value="28">
+        <span class="slider-val" id="sizeVal">28</span>
+      </div>
+      <div class="slider-row">
+        <span class="slider-label">Spacing</span>
+        <input type="range" id="spacingInput" min="0" max="40" value="0">
+        <span class="slider-val" id="spacingVal">0</span>
+      </div>
+
+      <div class="section">
+        <div class="section-label">Color</div>
+        <div class="color-row">
+          <div class="color-dot active" style="background:#ffffff" data-color="#ffffff" title="白色"></div>
+          <div class="color-dot" style="background:#ff6b35" data-color="#ff6b35" title="橙色"></div>
+          <div class="color-dot" style="background:#333333" data-color="#333333" title="深灰"></div>
+          <div class="color-dot" style="background:#ffcc00" data-color="#ffcc00" title="黄色"></div>
+          <div class="color-dot" style="background:#ff85a1" data-color="#ff85a1" title="粉色"></div>
+          <label class="color-wheel" title="自定义颜色">
+            <input type="color" id="customColor" value="#ffffff">
+          </label>
+        </div>
+      </div>
+
+      <button class="clear-text-btn" id="clearBtn">清空所有文字</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const imgInput = document.getElementById('imgInput');
+const textInput = document.getElementById('textInput');
+const sizeInput = document.getElementById('sizeInput');
+const spacingInput = document.getElementById('spacingInput');
+const sizeVal = document.getElementById('sizeVal');
+const spacingVal = document.getElementById('spacingVal');
+const brightnessInput = document.getElementById('brightnessInput');
+const brightnessVal = document.getElementById('brightnessVal');
+const emptyState = document.getElementById('emptyState');
+const uploadPrompt = document.getElementById('uploadPrompt');
+const imageControls = document.getElementById('imageControls');
+const canvasActions = document.getElementById('canvasActions');
+const undoBtn = document.getElementById('undoBtn');
+const redoBtn = document.getElementById('redoBtn');
+
+const FONT_MAP = {
+  default: { family: "'PingFang SC','Hiragino Sans GB',sans-serif", weight: 'normal' },
+  hand: { family: "'Ma Shan Zheng','STKaiti','KaiTi',cursive", weight: 'normal' },
+  bold: { family: "'ZCOOL KuaiLe','PingFang SC',sans-serif", weight: '900' }
+};
+
+let img = null;
+let drawing = false;
+let currentPath = [];
+let allLayers = []; // {path, text, color, size, spacing, fontFamily, fontWeight}
+let redoStack = [];
+let activeLayerIndex = null;
+let selectedColor = '#ffffff';
+let selectedShape = 'free';
+let selectedFont = 'default';
+
+// ---------- Tabs ----------
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => switchTab(tab.dataset.tab));
+});
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id === 'tab-' + name));
+}
+
+// ---------- Color dots ----------
+document.querySelectorAll('.color-dot').forEach(dot => {
+  dot.addEventListener('click', () => {
+    document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+    dot.classList.add('active');
+    selectedColor = dot.dataset.color;
+    updateActiveLayer({ color: selectedColor });
+  });
+});
+document.getElementById('customColor').addEventListener('input', e => {
+  document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+  selectedColor = e.target.value;
+  updateActiveLayer({ color: selectedColor });
+});
+
+// ---------- Font buttons ----------
+document.querySelectorAll('.font-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.font-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedFont = btn.dataset.font;
+    const f = FONT_MAP[selectedFont];
+    updateActiveLayer({ fontFamily: f.family, fontWeight: f.weight });
+  });
+});
+
+// ---------- Shape buttons ----------
+document.querySelectorAll('.shape-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.shape-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedShape = btn.dataset.shape;
+    if (selectedShape !== 'free') {
+      if (!img) { alert('请先上传图片'); return; }
+      addLayer(shapePath(selectedShape, canvas.width, canvas.height));
+    }
+  });
+});
+
+function shapePath(shape, w, h) {
+  const cx = w / 2, cy = h / 2;
+  const r = Math.min(w, h) * 0.28;
+  const pts = [];
+  if (shape === 'circle') {
+    const steps = 48;
+    for (let i = 0; i <= steps; i++) {
+      const a = (i / steps) * Math.PI * 2 - Math.PI / 2;
+      pts.push({ x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) });
+    }
+  } else if (shape === 'square') {
+    pts.push({ x: cx - r, y: cy - r });
+    pts.push({ x: cx + r, y: cy - r });
+    pts.push({ x: cx + r, y: cy + r });
+    pts.push({ x: cx - r, y: cy + r });
+    pts.push({ x: cx - r, y: cy - r });
+  } else if (shape === 'star') {
+    const spikes = 5, outerR = r, innerR = r * 0.45;
+    for (let i = 0; i <= spikes * 2; i++) {
+      const rad = i % 2 === 0 ? outerR : innerR;
+      const a = (i / (spikes * 2)) * Math.PI * 2 - Math.PI / 2;
+      pts.push({ x: cx + rad * Math.cos(a), y: cy + rad * Math.sin(a) });
+    }
+  }
+  return pts;
+}
+
+// ---------- Live-editing the active layer ----------
+function updateActiveLayer(patch) {
+  if (activeLayerIndex === null || !allLayers[activeLayerIndex]) return;
+  Object.assign(allLayers[activeLayerIndex], patch);
+  redraw();
+}
+
+textInput.addEventListener('input', () => updateActiveLayer({ text: textInput.value }));
+sizeInput.addEventListener('input', () => {
+  sizeVal.textContent = sizeInput.value;
+  updateActiveLayer({ size: parseInt(sizeInput.value) });
+});
+spacingInput.addEventListener('input', () => {
+  spacingVal.textContent = spacingInput.value;
+  updateActiveLayer({ spacing: parseInt(spacingInput.value) });
+});
+brightnessInput.addEventListener('input', () => {
+  brightnessVal.textContent = brightnessInput.value;
+  redraw();
+});
+
+// ---------- Image upload ----------
+function loadImageFile(file) {
+  if (!file) return;
+  if (/\.(heic|heif)$/i.test(file.name)) {
+    alert('该图片是 HEIC/HEIF 格式（iPhone 常见拍照格式），浏览器无法直接显示。\n请先在手机相册中将其另存为 JPG/PNG 后再上传。');
+    imgInput.value = '';
+    return;
+  }
+  const reader = new FileReader();
+  reader.onerror = () => {
+    alert('图片读取失败，请重试或更换图片。');
+    imgInput.value = '';
+  };
+  reader.onload = ev => {
+    const image = new Image();
+    image.onerror = () => {
+      alert('图片格式无法识别，请更换为 JPG/PNG 格式的图片。');
+      imgInput.value = '';
+    };
+    image.onload = () => {
+      img = image;
+      const maxW = Math.min(window.innerWidth - 40, 440);
+      const scale = Math.min(maxW / image.width, 800 / image.height, 1);
+      canvas.width = image.width * scale;
+      canvas.height = image.height * scale;
+      canvas.dataset.scale = scale;
+
+      allLayers = [];
+      redoStack = [];
+      activeLayerIndex = null;
+      updateHistoryButtons();
+
+      emptyState.style.display = 'none';
+      canvas.style.display = 'block';
+      canvasActions.style.display = 'flex';
+      uploadPrompt.style.display = 'none';
+      imageControls.style.display = 'block';
+      switchTab('text');
+
+      redraw();
+      imgInput.value = '';
+    };
+    image.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+imgInput.addEventListener('change', e => loadImageFile(e.target.files[0]));
+document.getElementById('replaceBtn').addEventListener('click', () => imgInput.click());
+
+// ---------- Back ----------
+document.getElementById('backBtn').addEventListener('click', () => {
+  if (!img) return;
+  if (!confirm('返回将清空当前图片和文字，确定吗？')) return;
+  img = null;
+  allLayers = [];
+  redoStack = [];
+  activeLayerIndex = null;
+  updateHistoryButtons();
+  canvas.style.display = 'none';
+  canvasActions.style.display = 'none';
+  emptyState.style.display = 'block';
+  uploadPrompt.style.display = 'block';
+  imageControls.style.display = 'none';
+  switchTab('canvas');
+});
+
+// ---------- Drawing ----------
+canvas.addEventListener('mousedown', startDraw);
+canvas.addEventListener('mousemove', moveDraw);
+canvas.addEventListener('mouseup', endDraw);
+canvas.addEventListener('touchstart', e => { e.preventDefault(); startDraw(e.touches[0]); }, {passive:false});
+canvas.addEventListener('touchmove', e => { e.preventDefault(); moveDraw(e.touches[0]); }, {passive:false});
+canvas.addEventListener('touchend', e => { e.preventDefault(); endDraw(); });
+
+function getPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - rect.left) * (canvas.width / rect.width),
+    y: (e.clientY - rect.top) * (canvas.height / rect.height)
+  };
+}
+
+function startDraw(e) {
+  if (!img || selectedShape !== 'free') return;
+  drawing = true;
+  currentPath = [getPos(e)];
+}
+
+function moveDraw(e) {
+  if (!drawing) return;
+  const pos = getPos(e);
+  currentPath.push(pos);
+  redraw();
+  ctx.strokeStyle = selectedColor;
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([4,4]);
+  ctx.beginPath();
+  currentPath.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function endDraw() {
+  if (!drawing || currentPath.length < 2) { drawing = false; return; }
+  drawing = false;
+  addLayer([...currentPath]);
+  currentPath = [];
+}
+
+function addLayer(path) {
+  const font = FONT_MAP[selectedFont];
+  allLayers.push({
+    path,
+    text: textInput.value,
+    color: selectedColor,
+    size: parseInt(sizeInput.value) || 28,
+    spacing: parseInt(spacingInput.value) || 0,
+    fontFamily: font.family,
+    fontWeight: font.weight
+  });
+  redoStack = [];
+  activeLayerIndex = allLayers.length - 1;
+  updateHistoryButtons();
+  redraw();
+}
+
+// ---------- Render ----------
+function redraw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (img) {
+    ctx.filter = `brightness(${brightnessInput.value}%)`;
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    ctx.filter = 'none';
+  }
+  allLayers.forEach(layer => drawLayer(layer));
+}
+
+function drawLayer(layer) {
+  const { path, text, color, size, fontFamily, fontWeight } = layer;
+  const extraSpacing = layer.spacing || 0;
+  if (path.length < 2) return;
+
+  // Draw dots along path (anchor markers)
+  const dotInterval = 40;
+  let distAcc = 0;
+  for (let i = 1; i < path.length; i++) {
+    const dx = path[i].x - path[i-1].x;
+    const dy = path[i].y - path[i-1].y;
+    distAcc += Math.sqrt(dx*dx + dy*dy);
+    if (distAcc >= dotInterval) {
+      ctx.beginPath();
+      ctx.arc(path[i].x, path[i].y, 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#ff8c00';
+      ctx.fill();
+      distAcc = 0;
+    }
+  }
+
+  const chars = text.split('');
+  if (!chars.length) return;
+
+  ctx.font = `${fontWeight} ${size}px ${fontFamily}`;
+  ctx.fillStyle = color;
+  ctx.textBaseline = 'middle';
+
+  let totalLen = 0;
+  const segments = [];
+  for (let i = 1; i < path.length; i++) {
+    const dx = path[i].x - path[i-1].x;
+    const dy = path[i].y - path[i-1].y;
+    const len = Math.sqrt(dx*dx + dy*dy);
+    segments.push({ len, dx, dy, x: path[i-1].x, y: path[i-1].y });
+    totalLen += len;
+  }
+
+  const baseAdvance = totalLen / chars.length;
+  const charAdvance = baseAdvance + extraSpacing;
+
+  let dist = charAdvance * 0.3;
+  let segIdx = 0;
+  let segDist = 0;
+
+  chars.forEach(char => {
+    while (segIdx < segments.length) {
+      const remaining = segments[segIdx].len - segDist;
+      if (dist <= remaining) {
+        const t = (segDist + dist) / segments[segIdx].len;
+        const x = segments[segIdx].x + segments[segIdx].dx * t;
+        const y = segments[segIdx].y + segments[segIdx].dy * t;
+        const angle = Math.atan2(segments[segIdx].dy, segments[segIdx].dx);
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.fillText(char, 0, 0);
+        ctx.restore();
+
+        segDist += dist;
+        dist = charAdvance;
+        break;
+      } else {
+        dist -= remaining;
+        segIdx++;
+        segDist = 0;
+      }
+    }
+  });
+}
+
+// ---------- Undo / Redo / Clear ----------
+function updateHistoryButtons() {
+  undoBtn.disabled = allLayers.length === 0;
+  redoBtn.disabled = redoStack.length === 0;
+}
+
+undoBtn.addEventListener('click', () => {
+  if (!allLayers.length) return;
+  redoStack.push(allLayers.pop());
+  activeLayerIndex = allLayers.length ? allLayers.length - 1 : null;
+  updateHistoryButtons();
+  redraw();
+});
+
+redoBtn.addEventListener('click', () => {
+  if (!redoStack.length) return;
+  allLayers.push(redoStack.pop());
+  activeLayerIndex = allLayers.length - 1;
+  updateHistoryButtons();
+  redraw();
+});
+
+document.getElementById('clearBtn').addEventListener('click', () => {
+  if (!allLayers.length) return;
+  if (!confirm('确定清空所有文字吗？')) return;
+  allLayers = [];
+  redoStack = [];
+  activeLayerIndex = null;
+  updateHistoryButtons();
+  redraw();
+});
+
+// ---------- Export ----------
+document.getElementById('saveBtn').addEventListener('click', () => {
+  if (!img) { alert('请先上传图片'); return; }
+  const link = document.createElement('a');
+  link.download = 'ins风格图片.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+});
+</script>
+</body>
+</html>
